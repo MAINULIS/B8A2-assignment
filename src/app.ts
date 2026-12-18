@@ -8,7 +8,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 //* Routes for users
-app.use("/api/v1/auth", auth_router)
+app.use("/api/v1/auth", auth_router);
 
 
 app.get('/', (req: Request, res: Response) => {

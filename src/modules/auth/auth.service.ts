@@ -8,7 +8,6 @@ const register_user_into_db = async (payload: I_interface) => {
 
     // password hashing
     const hash_password = await bcrypt.hash(password, 12);
-    console.log(hash_password);
 
     const result = await pool.query(`
         INSERT INTO users(name, email, password, role) VALUES($1, $2, $3, COALESCE($4, 'attendee')) RETURNING *
@@ -16,8 +15,28 @@ const register_user_into_db = async (payload: I_interface) => {
     );
     delete result.rows[0].password;
     return result;
+};
+
+const login_user_into_app = async(payload: {email: string, password: string}) => {
+    const {email, password} = payload;
+
+    const user = await pool.query(`
+        SELECT * FROM users WHERE email=$1
+        `, [email]
+    );
+
+    if(user.rowCount === 0){
+       throw new Error("Invalid credentials!")
+    }
+
+    const match_password = await bcrypt.compare(password, user.rows[0].password);
+   
+    if(!match_password || !user.rows[0].email) {
+       throw new Error("invalid email or password!")
+    }
 }
 
 export const auth_service = {
-    register_user_into_db
+    register_user_into_db,
+    login_user_into_app,
 }
