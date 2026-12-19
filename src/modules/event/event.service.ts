@@ -52,15 +52,51 @@ const get_all_events = async () => {
 
 const get_event_by_id = async (id: string) => {
     const result = await pool.query(`
-        SELECT events.id, events.title, events.description, events.category, events.date, events.location, events.total_seats, events.available_seats, events.price, events.organizer_id, json_build_object('id', users.id, 'name', users.name, 'email', users.email) AS organizer, events.created_at, events.updated_at   FROM events JOIN users ON users.id = events.organizer_id WHERE events.id = $1
+        SELECT 
+        events.id, 
+        events.title, 
+        events.description, 
+        events.category, 
+        events.date, 
+        events.location, 
+        events.total_seats, 
+        events.available_seats, 
+        events.price, 
+        events.organizer_id, 
+        json_build_object('id', users.id, 'name', users.name, 'email', users.email) AS organizer, 
+        events.created_at, 
+        events.updated_at 
+        FROM events JOIN users ON users.id = events.organizer_id WHERE events.id = $1
         `, [id]);
 
     return result;
 };
+
+//* update event by id
+const update_event_by_id = async(payload: Partial<E_interface>, id:string) => {
+
+    const {title, description,category, date, location, total_seats, price, } = payload;
+
+    const result = await pool.query(`
+        UPDATE events SET
+        title = COALESCE($1 , title),
+        description = COALESCE($2 , description),
+        category = COALESCE($3 , category),
+        date = COALESCE($4 , date),
+        location = COALESCE($5 , location),
+        total_seats = COALESCE($6 , total_seats),
+        price = COALESCE($7 , price),
+        updated_at = NOW()
+        WHERE id=$8  RETURNING *
+        `, [title?? null, description ?? null, category ?? null, date ?? null, location ?? null, total_seats ?? null, price ?? null, id],);
+
+        return result
+}
 
 
 export const event_service = {
     create_event_into_db,
     get_all_events,
     get_event_by_id,
+    update_event_by_id,
 }

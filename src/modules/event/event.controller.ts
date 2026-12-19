@@ -86,9 +86,43 @@ const get_single_event = async (req: Request, res: Response) => {
     }
 }
 
+// update event
+
+const update_event = async(req:Request, res:Response) => {
+    try {
+        const {id} = req.params;
+        const user_id = req.body.organizer_id;
+
+        if(! user_id){
+            return res.status(401).json({
+                success: false,
+                message: "organizer_id is required"
+            });
+        }
+
+        const result = await event_service.update_event_by_id(req.body, id as string);
+
+        send_response(res, {
+            status_code: 200,
+            success: true,
+            message: "Event updated successfully",
+            data: result.rows
+        })
+
+    } catch (error: any) {
+        send_response(res, {
+            status_code: 500,
+            success: false,
+            message: error?.message,
+            data: error
+        })
+    }
+}
+
 
 export const event_controller = {
     create_event,
     get_all_events,
     get_single_event,
+    update_event,
 };

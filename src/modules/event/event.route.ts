@@ -8,6 +8,7 @@ router.post("/", event_controller.create_event);
 router.get("/", event_controller.get_all_events);
 // get event by id
 router.get("/:id", event_controller.get_single_event);
-
+// update event by id
+router.patch("/:id", event_controller.update_event);
 
 export const event_router = router;
