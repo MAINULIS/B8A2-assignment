@@ -1,6 +1,7 @@
 import express, { type Application, type Request, type Response } from "express";
 import { auth_router } from "./modules/auth/auth.route";
 import global_error_handler from "./middleware/global_error_handler";
+import { event_router } from "./modules/event/event.route";
 const app: Application = express()
 
 //* middleware
@@ -9,6 +10,9 @@ app.use(express.urlencoded({ extended: true }));
 
 //* Routes for users
 app.use("/api/v1/auth", auth_router);
+
+// * Rotes for event
+app.use("/api/v1/events", event_router)
 
 
 app.get('/', (req: Request, res: Response) => {

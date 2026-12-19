@@ -1,0 +1,43 @@
+import { pool } from "../../config/db";
+import type { E_interface } from "./event.interface";
+
+const create_event_into_db = async(payload: E_interface) => {
+
+    const {
+            title ,
+            description ,
+            category ,
+            date ,
+            location ,
+            total_seats ,
+            available_seats ,
+            price ,
+            organizer_id } = payload;
+
+    // 
+    if(!organizer_id){
+        throw new Error("organizer_id is required");
+    }
+
+    const user_result  = await pool.query(`
+        SELECT id, role FROM users WHERE id=$1
+    `, [organizer_id],)
+
+    // console.log(user.rows[0]);
+    const user = user_result.rows[0];
+
+    if(user.role !== "organizer"){
+        throw new Error ("Become a Organizer to create an event.")
+    }
+const seats_available = available_seats ?? total_seats;
+
+    const result = await pool.query(`
+        INSERT INTO events (title, description, category, date, location, total_seats, available_seats, price, organizer_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *
+    `, [title, description, category, date, location, total_seats, seats_available, price ?? 0, organizer_id],);
+
+    return result;
+};
+
+export const event_service = {
+    create_event_into_db,
+}
