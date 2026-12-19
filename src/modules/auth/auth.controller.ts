@@ -27,7 +27,7 @@ const user_login = async (req: Request, res:Response) => {
         const result = await auth_service.login_user_into_app(req.body);
 
         send_response(res, {
-            status_code: 201,
+            status_code: 200,
             success: true,
             message: "Login successful",
             data: result
