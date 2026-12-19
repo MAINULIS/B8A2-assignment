@@ -48,8 +48,19 @@ const get_all_events = async () => {
     return result;
 }
 
+//* get single event by id
+
+const get_event_by_id = async (id: string) => {
+    const result = await pool.query(`
+        SELECT * FROM events WHERE id=$1
+        `, [id]);
+
+     return result;
+};
+
 
 export const event_service = {
     create_event_into_db,
     get_all_events,
+    get_event_by_id,
 }
