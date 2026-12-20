@@ -92,10 +92,32 @@ const update_event = async(req:Request, res:Response, next: NextFunction) => {
     }
 }
 
+//* Delete event by id
+const delete_event = async(req: Request, res:Response, next: NextFunction) => {
+    try {
+        const {id } = req.params;
+
+        const {organizer_id} = req.body;
+
+        const result = await event_service.delete_event_by_id(id as string, organizer_id);
+
+        send_response(res, {
+            status_code: 200,
+            success: true,
+            message: "Event deleted successfully",
+            data: null
+        })
+        
+    } catch (error) {
+        next(error)
+    }
+}
+
 
 export const event_controller = {
     create_event,
     get_all_events,
     get_single_event,
     update_event,
+    delete_event
 };

@@ -75,22 +75,22 @@ const get_event_by_id = async (id: string) => {
 };
 
 //* update event by id
-const update_event_by_id = async(payload: Partial<E_interface>, id:string, requester_id:number) => {
+const update_event_by_id = async (payload: Partial<E_interface>, id: string, requester_id: number) => {
 
-    const {title, description,category, date, location, total_seats, price, } = payload;
+    const { title, description, category, date, location, total_seats, price, } = payload;
 
     // at least one field is required
-    const has_filed = [title, description,category, date, location, total_seats, price].some((value) => value !== undefined && value !== null);
+    const has_filed = [title, description, category, date, location, total_seats, price].some((value) => value !== undefined && value !== null);
 
-    if(! has_filed){
+    if (!has_filed) {
         throw new app_error("Provide at least one field", 400);
     }
 
-    if(total_seats != null && (!Number.isInteger(total_seats) || total_seats <=0)) {
+    if (total_seats != null && (!Number.isInteger(total_seats) || total_seats <= 0)) {
         throw new app_error("total_seats must be a positive integer")
     }
 
-    if(price != null && Number(price) < 0) {
+    if (price != null && Number(price) < 0) {
         throw new app_error("price cannot be negative")
     }
 
@@ -99,21 +99,21 @@ const update_event_by_id = async(payload: Partial<E_interface>, id:string, reque
         SELECT * FROM events WHERE id = $1
         `, [id]);
 
-    if(event_result.rows.length === 0){
+    if (event_result.rows.length === 0) {
         throw new app_error("event not found");
     }
 
     const event = event_result.rows[0];
-    if(Number(event.organizer_id) !== Number(requester_id)){
+    if (Number(event.organizer_id) !== Number(requester_id)) {
         throw new app_error("not the owner")
     }
 
     // available seat consistent
     let new_available_seats = event.available_seats;
-    if(total_seats != null){
+    if (total_seats != null) {
         const booked_seats = event.total_seats - event.available_seats
         new_available_seats = total_seats - booked_seats;
-        if(new_available_seats < 0){
+        if (new_available_seats < 0) {
             throw new app_error("below tickets sold")
         }
     }
@@ -130,10 +130,35 @@ const update_event_by_id = async(payload: Partial<E_interface>, id:string, reque
         price = COALESCE($8 , price),
         updated_at = NOW()
         WHERE id=$9  RETURNING *
-        `, [title?? null, description ?? null, category ?? null, date ?? null, location ?? null, total_seats ?? null, new_available_seats, price ?? null, id],);
+        `, [title ?? null, description ?? null, category ?? null, date ?? null, location ?? null, total_seats ?? null, new_available_seats, price ?? null, id],);
 
-        return result
+    return result
+};
+
+//* Delete an event by id
+const delete_event_by_id = async (id: string, requester_id: number) => {
+
+    const event_result = await pool.query(`
+        SELECT id, organizer_id FROM events WHERE id = $1
+        `, [id])
+
+    if(event_result.rows.length === 0) {
+        throw new app_error("event not found", 404);
+    }
+    const event = event_result.rows[0];
+
+    if (Number(event.organizer_id) !== Number(requester_id)) {
+        throw new app_error("not the owner", 403)
+    }
+
+
+    const result = await pool.query(`
+        DELETE FROM events WHERE id = $1 RETURNING *
+        `, [id])
+
+    return result;
 }
+
 
 
 export const event_service = {
@@ -141,4 +166,5 @@ export const event_service = {
     get_all_events,
     get_event_by_id,
     update_event_by_id,
+    delete_event_by_id
 }
