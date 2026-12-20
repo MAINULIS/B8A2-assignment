@@ -1,9 +1,9 @@
-import type { Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import { event_service } from "./event.service";
 import send_response from "../../utils/send_response";
 
 
-const create_event = async (req: Request, res: Response) => {
+const create_event = async (req: Request, res: Response, next: NextFunction) => {
     try {
 
         const result = await event_service
@@ -16,19 +16,13 @@ const create_event = async (req: Request, res: Response) => {
             data: result.rows[0]
         })
 
-    } catch (error: any) {
-        // console.error(error);
-        const status = error.message === "User not found" ? 404 : error.message.includes("organizer") ? 403 : 500;
-
-        res.status(status).json({
-            success: false,
-            message: error?.message,
-        });
+    } catch (error) {
+        next(error)
     }
 };
 
 //* Get all events
-const get_all_events = async (req: Request, res: Response) => {
+const get_all_events = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const result = await event_service.get_all_events();
 
@@ -45,18 +39,13 @@ const get_all_events = async (req: Request, res: Response) => {
             data: result.rows
         })
 
-    } catch (error: any) {
-        send_response(res, {
-            status_code: 500,
-            success: false,
-            message: error?.message,
-            data: error
-        })
+    } catch (error) {
+        next(error)
     }
 }
 
 //* get event by id
-const get_single_event = async (req: Request, res: Response) => {
+const get_single_event = async (req: Request, res: Response, next:NextFunction) => {
     try {
         const { id } = req.params;
 
@@ -76,19 +65,14 @@ const get_single_event = async (req: Request, res: Response) => {
             data: result.rows
         })
         
-    } catch (error: any) {
-        send_response(res, {
-            status_code: 500,
-            success: false,
-            message: error?.message,
-            data: error
-        })
+    } catch (error) {
+        next(error)
     }
 }
 
 // update event
 
-const update_event = async(req:Request, res:Response) => {
+const update_event = async(req:Request, res:Response, next: NextFunction) => {
     try {
         const {id} = req.params;
         const {organizer_id, ...update_data} = req.body;
@@ -103,13 +87,8 @@ const update_event = async(req:Request, res:Response) => {
             data: result.rows[0]
         })
 
-    } catch (error: any) {
-        send_response(res, {
-            status_code: 500,
-            success: false,
-            message: error?.message,
-            data: error
-        })
+    } catch (error) {
+        next(error)
     }
 }
 

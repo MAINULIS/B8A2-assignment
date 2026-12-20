@@ -1,4 +1,5 @@
 import { pool } from "../../config/db";
+import { app_error } from "../../utils/app_error";
 import type { E_interface } from "./event.interface";
 
 //* events creation
@@ -81,15 +82,15 @@ const update_event_by_id = async(payload: Partial<E_interface>, id:string, reque
     const has_filed = [title, description,category, date, location, total_seats, price].some((value) => value !== undefined && value !== null);
 
     if(! has_filed){
-        throw new Error("Provide at least one field")
+        throw new app_error("Provide at least one field", 400);
     }
 
     if(total_seats != null && (!Number.isInteger(total_seats) || total_seats <=0)) {
-        throw new Error("total_seats must be a positive integer")
+        throw new app_error("total_seats must be a positive integer")
     }
 
     if(price != null && Number(price) < 0) {
-        throw new Error("price cannot be negative")
+        throw new app_error("price cannot be negative")
     }
 
     // find the event
@@ -98,12 +99,12 @@ const update_event_by_id = async(payload: Partial<E_interface>, id:string, reque
         `, [id]);
 
     if(event_result.rows.length === 0){
-        throw new Error("event not found");
+        throw new app_error("event not found");
     }
 
     const event = event_result.rows[0];
     if(Number(event.organizer_id) !== Number(requester_id)){
-        throw new Error("not the owner")
+        throw new app_error("not the owner")
     }
 
     // available seat consistent
@@ -112,7 +113,7 @@ const update_event_by_id = async(payload: Partial<E_interface>, id:string, reque
         const booked_seats = event.total_seats - event.available_seats
         new_available_seats = total_seats - booked_seats;
         if(new_available_seats < 0){
-            throw new Error ("below tickets sold")
+            throw new app_error("below tickets sold")
         }
     }
 
