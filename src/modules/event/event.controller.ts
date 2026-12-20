@@ -73,10 +73,10 @@ const get_single_event = async (req: Request, res: Response, next:NextFunction) 
 const update_event = async(req:Request, res:Response, next: NextFunction) => {
     try {
         const {id} = req.params;
-        const {organizer_id, ...update_data} = req.body;
+        // const {organizer_id, ...update_data} = req.body;
 
 
-        const result = await event_service.update_event_by_id(update_data, id as string, organizer_id);
+        const result = await event_service.update_event_by_id(req.body, id as string, req.user!.id);
 
         send_response(res, {
             status_code: 200,
@@ -97,7 +97,7 @@ const delete_event = async(req: Request, res:Response, next: NextFunction) => {
 
         const {organizer_id} = req.body;
 
-        const result = await event_service.delete_event_by_id(id as string, organizer_id);
+        const result = await event_service.delete_event_by_id(id as string, req.user!.id);
 
         send_response(res, {
             status_code: 200,
