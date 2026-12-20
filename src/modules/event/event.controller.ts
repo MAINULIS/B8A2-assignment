@@ -91,22 +91,16 @@ const get_single_event = async (req: Request, res: Response) => {
 const update_event = async(req:Request, res:Response) => {
     try {
         const {id} = req.params;
-        const user_id = req.body.organizer_id;
+        const {organizer_id, ...update_data} = req.body;
 
-        if(! user_id){
-            return res.status(401).json({
-                success: false,
-                message: "organizer_id is required"
-            });
-        }
 
-        const result = await event_service.update_event_by_id(req.body, id as string);
+        const result = await event_service.update_event_by_id(update_data, id as string, organizer_id);
 
         send_response(res, {
             status_code: 200,
             success: true,
             message: "Event updated successfully",
-            data: result.rows
+            data: result.rows[0]
         })
 
     } catch (error: any) {
