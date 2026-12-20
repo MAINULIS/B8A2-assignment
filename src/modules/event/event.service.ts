@@ -18,8 +18,9 @@ const create_event_into_db = async (payload: E_interface) => {
 
     // 
     if (!organizer_id) {
-        throw new Error("organizer_id is required");
+        throw new app_error("organizer_id is required");
     }
+    // missing/invalid token · 403 caller is not an organizer
 
     const user_result = await pool.query(`
         SELECT id, role FROM users WHERE id=$1
@@ -29,7 +30,7 @@ const create_event_into_db = async (payload: E_interface) => {
     const user = user_result.rows[0];
 
     if (user.role !== "organizer") {
-        throw new Error("Become a Organizer to create an event.")
+        throw new app_error("Become a Organizer to create an event.")
     }
     const seats_available = available_seats ?? total_seats;
 
