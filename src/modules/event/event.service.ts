@@ -1,9 +1,9 @@
 import { pool } from "../../config/db";
 import { app_error } from "../../utils/app_error";
-import type { E_interface } from "./event.interface";
+import type { create_event_interface, E_interface } from "./event.interface";
 
 //* events creation
-const create_event_into_db = async (payload: E_interface) => {
+const create_event_into_db = async (payload: create_event_interface, organizer_id: number) => {
 
     const {
         title,
@@ -13,30 +13,21 @@ const create_event_into_db = async (payload: E_interface) => {
         location,
         total_seats,
         available_seats,
-        price,
-        organizer_id } = payload;
-
-    // 
-    if (!organizer_id) {
-        throw new app_error("organizer_id is required");
+        price } = payload;
+    //  400 validation
+    if (!title || !description || !category || !date || total_seats === undefined) {
+        throw new app_error("title, description, category, date and total_seats are required", 400);
     }
-    // missing/invalid token · 403 caller is not an organizer
 
-    const user_result = await pool.query(`
-        SELECT id, role FROM users WHERE id=$1
-    `, [organizer_id],)
-
-    // console.log(user.rows[0]);
-    const user = user_result.rows[0];
-
-    if (user.role !== "organizer") {
-        throw new app_error("Become a Organizer to create an event.")
+    if (!Number.isInteger(total_seats) || total_seats <= 0) {
+        throw new app_error("total_seats must be a positive integer", 400);
     }
-    const seats_available = available_seats ?? total_seats;
+
 
     const result = await pool.query(`
         INSERT INTO events (title, description, category, date, location, total_seats, available_seats, price, organizer_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *
-    `, [title, description, category, date, location, total_seats, seats_available, price ?? 0, organizer_id],);
+    `, [title, description, category, date, location ?? null,
+        total_seats, available_seats ?? total_seats, price ?? 0, organizer_id,],);
 
     return result;
 };
@@ -142,7 +133,7 @@ const delete_event_by_id = async (id: string, requester_id: number) => {
         SELECT id, organizer_id FROM events WHERE id = $1
         `, [id])
 
-    if(event_result.rows.length === 0) {
+    if (event_result.rows.length === 0) {
         throw new app_error("event not found", 404);
     }
     const event = event_result.rows[0];

@@ -6,9 +6,7 @@ import send_response from "../../utils/send_response";
 const create_event = async (req: Request, res: Response, next: NextFunction) => {
     try {
 
-        const result = await event_service
-            .create_event_into_db(req.body);
-
+        const result = await event_service.create_event_into_db(req.body, req.user!.id);
 
         res.status(201).json({
             success: true,

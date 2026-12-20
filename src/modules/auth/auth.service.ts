@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { pool } from "../../config/db";
 import type { I_interface } from "./user.interface";
-import jwt, { type SignOptions } from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 import config from "../../config/env";
 import { app_error } from "../../utils/app_error";
 
@@ -56,11 +56,11 @@ const login_user_into_app = async (payload: { email: string, password: string })
         id : user.rows[0].id,
         name : user.rows[0].name,
         email : user.rows[0].email,
-        password : user.rows[0].password,
-    }
+        role : user.rows[0].role,
+    };
 
 // Access Token
-const access_token = jwt.sign(jwt_payload, config.jwt_token, {expiresIn: `${"7d"}`});
+const access_token = jwt.sign(jwt_payload, config.jwt_token, {expiresIn: "7d"});
 
 delete user.rows[0].password;
 delete user.rows[0].created_at;
