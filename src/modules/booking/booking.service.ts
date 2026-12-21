@@ -1,0 +1,68 @@
+import { pool } from "../../config/db";
+import { app_error } from "../../utils/app_error";
+import type { booking_interface } from "./booking.interface";
+
+
+const book_event_into_db = async (payload: booking_interface, attendee_id: number) => {
+    const {
+        event_id,
+        tickets_booked
+    } = payload;
+
+    // validation check
+    if (!Number.isInteger(event_id) || event_id <= 0) {
+        throw new app_error("event_id must be a positive number", 400);
+    }
+
+    if (!Number.isInteger(tickets_booked) || tickets_booked <= 0) {
+        throw new app_error("tickets_booked must be a positive number", 400);
+    }
+
+    const event_result = await pool.query(`
+        SELECT id, available_seats, organizer_id FROM events WHERE id = $1
+    `, [event_id])
+
+    if (event_result.rows.length === 0) {
+        throw new app_error("event not found", 404);
+    }
+
+    const event = event_result.rows[0];
+    if (Number(event.organizer_id) === Number(attendee_id)) {
+        throw new app_error("organizer booking own event", 403);
+    }
+
+    // seat calculation
+   const seat_result = await pool.query(`
+        UPDATE events SET 
+        available_seats = available_seats - $1, updated_at = NOW() WHERE id = $2 AND available_seats >= $1 RETURNING price
+    `, [tickets_booked, event_id]);
+
+    if (seat_result.rows.length === 0) {
+        if (event.available_seats === 0) {
+            throw new app_error("Sold Out", 400)
+        }
+        throw new app_error("insufficient seats ", 400);
+    }
+    // price calculation
+
+    const price = seat_result.rows[0].price;
+    const total_price = Math.round(Number(price) * 100) * tickets_booked / 100;
+
+
+    const result = await pool.query(`
+        INSERT INTO bookings(
+        event_id,
+        attendee_id,
+        tickets_booked,
+        total_price, 
+        status
+        ) VALUES ($1, $2, $3, $4, 'confirmed') RETURNING *
+    `, [event_id, attendee_id, tickets_booked, total_price])
+
+    return result;
+
+}
+
+export const booking_service = {
+    book_event_into_db,
+}
