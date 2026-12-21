@@ -1,4 +1,4 @@
-import { pool } from "../../config/db";
+import { pool } from '../../config/db';
 import { app_error } from "../../utils/app_error";
 import type { booking_interface } from "./booking.interface";
 
@@ -62,7 +62,7 @@ const book_event_into_db = async (payload: booking_interface, attendee_id: numbe
     return result;
 
 }
-
+//* get user bookings
 const get_user_bookings_from_db = async (attendee_id: number) => {
 
     const result = await pool.query(`
@@ -84,9 +84,53 @@ const get_user_bookings_from_db = async (attendee_id: number) => {
 
     return result;
 
+};
+
+// * Cancel booking by id
+const cancel_booking_by_id = async(booking_id: string, user_id: number) => {
+    const booking_result = await pool.query(`
+        SELECT id, attendee_id, status FROM bookings WHERE id = $1
+    `, [booking_id]);
+
+    // validation check
+    if(booking_result.rows.length === 0){
+        throw new app_error("booking not found", 404);
+    }
+
+    const booking = booking_result.rows[0];
+    // only the user can cancel
+    if(Number(booking.attendee_id) !== Number(user_id)){
+        throw new app_error("booking belongs to another user", 403)
+    }
+
+    // already canceled
+    if(booking.status === "cancelled"){
+        throw new app_error(" already cancelled", 409)
+    }
+
+    const result = await pool.query(`
+        WITH cancelled AS (
+        UPDATE bookings SET
+        status = 'cancelled', updated_at = NOW()
+        WHERE id = $1 AND attendee_id = $2 AND status = 'confirmed'
+        RETURNING *
+        ),
+        restored AS (
+        UPDATE events SET
+        available_seats = available_seats + cancelled.tickets_booked,
+        updated_at = NOW()
+        FROM cancelled
+        WHERE events.id = cancelled.event_id
+        RETURNING events.id
+        )
+        SELECT * FROM cancelled
+    `, [booking_id, user_id]);
+
+    return result;
 }
 
 export const booking_service = {
     book_event_into_db,
-    get_user_bookings_from_db
+    get_user_bookings_from_db,
+    cancel_booking_by_id
 }

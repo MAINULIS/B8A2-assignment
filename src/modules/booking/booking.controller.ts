@@ -19,7 +19,7 @@ const booking_event = async (req: Request, res: Response, next: NextFunction) =>
 }
 
 // get booking of user
-const get_bookings = async(req: Request, res: Response, next: NextFunction) => {
+const get_bookings = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const result = await booking_service.get_user_bookings_from_db(req.user!.id);
 
@@ -30,13 +30,35 @@ const get_bookings = async(req: Request, res: Response, next: NextFunction) => {
             data: result.rows,
         });
 
-        
+
     } catch (error) {
         next(error);
     }
+};
+
+// cancel bookings
+const cancel_booking = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { id } = req.params;
+
+        const result = await booking_service.cancel_booking_by_id(id as string, req.user!.id);
+
+        send_response(res, {
+            status_code: 200,
+            success: true,
+            message: "Booking cancelled successfully",
+            data: result.rows[0],
+        });
+
+
+    } catch (error) {
+        next(error);
+    }
+
 }
 
 export const booking_controller = {
     booking_event,
     get_bookings,
+    cancel_booking,
 }
