@@ -7,7 +7,7 @@ EventHive is a REST API for creating events and booking tickets. Organizers publ
 - **Base URL:** https://b8-a2-assignment.vercel.app
 - **API prefix:** `/api/v1`
 - **Interview video:** [Watch here](YOUR_VIDEO_LINK)
-- **GitHub repository:** [View code] https://github.com/MAINULIS/B8A2-assignment
+- **GitHub repository:** https://github.com/MAINULIS/B8A2-assignment
 
 ## Features
 
