@@ -89,7 +89,6 @@ Create a `.env` file in the project root. An example is provided in `.env.exampl
 PORT=3000
 DB_URL=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
 JWT_SECRET=replace_with_a_long_random_string
-NODE_ENV=development
 ```
 
 | Variable | Description |
