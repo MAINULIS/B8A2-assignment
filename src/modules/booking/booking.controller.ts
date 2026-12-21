@@ -18,6 +18,25 @@ const booking_event = async (req: Request, res: Response, next: NextFunction) =>
     }
 }
 
+// get booking of user
+const get_bookings = async(req: Request, res: Response, next: NextFunction) => {
+    try {
+        const result = await booking_service.get_user_bookings_from_db(req.user!.id);
+
+        send_response(res, {
+            status_code: 200,
+            success: true,
+            message: "Bookings retrieved successfully",
+            data: result.rows,
+        });
+
+        
+    } catch (error) {
+        next(error);
+    }
+}
+
 export const booking_controller = {
     booking_event,
+    get_bookings,
 }

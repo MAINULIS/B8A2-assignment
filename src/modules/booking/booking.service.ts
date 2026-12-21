@@ -32,7 +32,7 @@ const book_event_into_db = async (payload: booking_interface, attendee_id: numbe
     }
 
     // seat calculation
-   const seat_result = await pool.query(`
+    const seat_result = await pool.query(`
         UPDATE events SET 
         available_seats = available_seats - $1, updated_at = NOW() WHERE id = $2 AND available_seats >= $1 RETURNING price
     `, [tickets_booked, event_id]);
@@ -63,6 +63,30 @@ const book_event_into_db = async (payload: booking_interface, attendee_id: numbe
 
 }
 
+const get_user_bookings_from_db = async (attendee_id: number) => {
+
+    const result = await pool.query(`
+        SELECT 
+        json_build_object(
+        'id', events.id,
+        'title', events.title,
+        'category', events.category,
+        'date', events.date,
+        'location', events.location
+        ) AS event,
+        bookings.tickets_booked,
+        bookings.total_price,
+        bookings.status,
+        bookings.created_at
+        FROM bookings JOIN events ON events.id = bookings.event_id WHERE bookings.attendee_id = $1
+        ORDER BY bookings.created_at DESC
+    `, [attendee_id])
+
+    return result;
+
+}
+
 export const booking_service = {
     book_event_into_db,
+    get_user_bookings_from_db
 }
